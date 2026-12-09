@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+streamlit
+pydantic
+httpx
+trafilatura
+python-dotenv
+tavily-python
+google-genai
+pytest

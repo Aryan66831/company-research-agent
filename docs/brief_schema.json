@@ -1,0 +1,475 @@
+{
+  "$defs": {
+    "BriefSection": {
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/SectionName"
+        },
+        "found": {
+          "default": true,
+          "title": "Found",
+          "type": "boolean"
+        },
+        "claims": {
+          "items": {
+            "$ref": "#/$defs/Claim"
+          },
+          "title": "Claims",
+          "type": "array"
+        },
+        "conflicts": {
+          "items": {
+            "$ref": "#/$defs/Conflict"
+          },
+          "title": "Conflicts",
+          "type": "array"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "BriefSection",
+      "type": "object"
+    },
+    "Claim": {
+      "description": "ONE factual statement plus the evidence behind it.",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "section": {
+          "$ref": "#/$defs/SectionName"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "source_urls": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Source Urls",
+          "type": "array"
+        },
+        "supporting_quote": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Supporting Quote"
+        },
+        "status": {
+          "$ref": "#/$defs/ClaimStatus",
+          "default": "pending"
+        },
+        "verifier_note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Verifier Note"
+        }
+      },
+      "required": [
+        "id",
+        "section",
+        "text",
+        "source_urls"
+      ],
+      "title": "Claim",
+      "type": "object"
+    },
+    "ClaimStatus": {
+      "enum": [
+        "pending",
+        "supported",
+        "unsupported",
+        "unverified"
+      ],
+      "title": "ClaimStatus",
+      "type": "string"
+    },
+    "CompanyCandidate": {
+      "description": "One possible company that matches the name the user typed.",
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "website": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Website"
+        },
+        "country": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Country"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "evidence_urls": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Urls",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "description"
+      ],
+      "title": "CompanyCandidate",
+      "type": "object"
+    },
+    "CompanyIdentity": {
+      "description": "Result of the identification step.",
+      "properties": {
+        "chosen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CompanyCandidate"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "alternatives": {
+          "items": {
+            "$ref": "#/$defs/CompanyCandidate"
+          },
+          "title": "Alternatives",
+          "type": "array"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        },
+        "exists": {
+          "default": true,
+          "title": "Exists",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "reason"
+      ],
+      "title": "CompanyIdentity",
+      "type": "object"
+    },
+    "Conflict": {
+      "description": "Used when sources disagree: we show ALL values instead of picking one.",
+      "properties": {
+        "topic": {
+          "title": "Topic",
+          "type": "string"
+        },
+        "values": {
+          "items": {
+            "$ref": "#/$defs/ConflictValue"
+          },
+          "minItems": 2,
+          "title": "Values",
+          "type": "array"
+        }
+      },
+      "required": [
+        "topic",
+        "values"
+      ],
+      "title": "Conflict",
+      "type": "object"
+    },
+    "ConflictValue": {
+      "properties": {
+        "value": {
+          "title": "Value",
+          "type": "string"
+        },
+        "source_url": {
+          "title": "Source Url",
+          "type": "string"
+        },
+        "source_date": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Date"
+        }
+      },
+      "required": [
+        "value",
+        "source_url"
+      ],
+      "title": "ConflictValue",
+      "type": "object"
+    },
+    "RunRequest": {
+      "description": "What the user sends to start a run.",
+      "properties": {
+        "company_name": {
+          "minLength": 1,
+          "title": "Company Name",
+          "type": "string"
+        },
+        "website": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Website"
+        },
+        "country": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Country"
+        },
+        "max_tokens": {
+          "default": 200000,
+          "title": "Max Tokens",
+          "type": "integer"
+        },
+        "max_cost_usd": {
+          "default": 0.5,
+          "title": "Max Cost Usd",
+          "type": "number"
+        },
+        "max_seconds": {
+          "default": 300,
+          "title": "Max Seconds",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "company_name"
+      ],
+      "title": "RunRequest",
+      "type": "object"
+    },
+    "RunStatus": {
+      "enum": [
+        "completed",
+        "partial",
+        "needs_clarification",
+        "not_found",
+        "failed"
+      ],
+      "title": "RunStatus",
+      "type": "string"
+    },
+    "SectionName": {
+      "enum": [
+        "overview",
+        "products_and_services",
+        "business_model_and_customers",
+        "founders_and_leadership",
+        "funding_and_financials",
+        "recent_news",
+        "competitors",
+        "risks_and_red_flags"
+      ],
+      "title": "SectionName",
+      "type": "string"
+    },
+    "Source": {
+      "properties": {
+        "url": {
+          "title": "Url",
+          "type": "string"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        },
+        "fetched_at": {
+          "format": "date-time",
+          "title": "Fetched At",
+          "type": "string"
+        },
+        "published_date": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Published Date"
+        },
+        "text": {
+          "default": "",
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "title": "Source",
+      "type": "object"
+    },
+    "Usage": {
+      "description": "Cost tracking for one run.",
+      "properties": {
+        "input_tokens": {
+          "default": 0,
+          "title": "Input Tokens",
+          "type": "integer"
+        },
+        "output_tokens": {
+          "default": 0,
+          "title": "Output Tokens",
+          "type": "integer"
+        },
+        "estimated_cost_usd": {
+          "default": 0.0,
+          "title": "Estimated Cost Usd",
+          "type": "number"
+        },
+        "seconds_taken": {
+          "default": 0.0,
+          "title": "Seconds Taken",
+          "type": "number"
+        }
+      },
+      "title": "Usage",
+      "type": "object"
+    }
+  },
+  "description": "The final output. Saved as JSON and also rendered as Markdown.",
+  "properties": {
+    "run_id": {
+      "title": "Run Id",
+      "type": "string"
+    },
+    "status": {
+      "$ref": "#/$defs/RunStatus"
+    },
+    "status_message": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Status Message"
+    },
+    "request": {
+      "$ref": "#/$defs/RunRequest"
+    },
+    "identity": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CompanyIdentity"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "sections": {
+      "items": {
+        "$ref": "#/$defs/BriefSection"
+      },
+      "title": "Sections",
+      "type": "array"
+    },
+    "sources": {
+      "items": {
+        "$ref": "#/$defs/Source"
+      },
+      "title": "Sources",
+      "type": "array"
+    },
+    "usage": {
+      "$ref": "#/$defs/Usage"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "run_id",
+    "status",
+    "request"
+  ],
+  "title": "ResearchBrief",
+  "type": "object"
+}

@@ -5,6 +5,6 @@ pydantic
 httpx
 trafilatura
 python-dotenv
-tavily-python
+ddgs
 google-genai
 pytest

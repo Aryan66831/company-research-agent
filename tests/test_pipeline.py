@@ -148,3 +148,20 @@ def test_progress_messages_are_reported(monkeypatch):
     pipeline.run(RunRequest(company_name="Acme"), progress=seen.append)
     assert any("researching: overview" in m for m in seen)
     assert any("verifying" in m for m in seen)
+
+
+def test_search_outage_gives_failed_not_not_found_and_can_be_resumed(monkeypatch):
+    fakes = Fakes()
+    fakes.install(monkeypatch)
+    good_identify = pipeline.identify.identify_company
+
+    def outage(*a, **k):
+        raise RuntimeError("The search engine failed on every attempt")
+    monkeypatch.setattr(pipeline.identify, "identify_company", outage)
+    rid = pipeline.create_run(RunRequest(company_name="Freshworks"))
+    brief = pipeline.execute(rid)
+    assert brief.status == RunStatus.FAILED and "search engine" in brief.status_message
+    assert pipeline.load_state(rid).identity is None            # identification will be retried
+
+    monkeypatch.setattr(pipeline.identify, "identify_company", good_identify)
+    assert pipeline.execute(rid).status == RunStatus.COMPLETED

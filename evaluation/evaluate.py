@@ -76,27 +76,7 @@ def summarise(rows: list[dict]) -> dict:
     }
 
 
-def main() -> None:
-    p = argparse.ArgumentParser()
-    p.add_argument("--only", help="comma-separated company names to run")
-    p.add_argument("--max-sections", type=int, default=None, help="research only the first N sections (cheaper)")
-    p.add_argument("--max-seconds", type=int, default=300)
-    p.add_argument("--max-cost", type=float, default=0.30)
-    args = p.parse_args()
-
-    items = json.loads((HERE / "companies.json").read_text(encoding="utf-8"))
-    if args.only:
-        wanted = {n.strip().lower() for n in args.only.split(",")}
-        items = [i for i in items if i["name"].lower() in wanted]
-
-    rows = []
-    for n, item in enumerate(items, 1):
-        print(f"[{n}/{len(items)}] {item['name']} (expect: {item['expect']}) ...", flush=True)
-        row = evaluate_one(item, args)
-        print(f"    -> {row['status']}  correct={row['correct']}  claims={row['claims']}  "
-              f"${row['cost']:.4f}  {row['seconds']:.0f}s", flush=True)
-        rows.append(row)
-
+def save(rows: list[dict]) -> dict:
     summary = summarise(rows)
     (HERE / "results.json").write_text(json.dumps({"summary": summary, "rows": rows}, indent=2), encoding="utf-8")
     lines = ["# Evaluation results", "", "## Metrics", ""] + [f"- **{k}**: {v}" for k, v in summary.items()]
@@ -107,6 +87,43 @@ def main() -> None:
                      f"{r['claims']} | {r['citation_valid']} | {r['supported']} | {r.get('removed', 0)} | "
                      f"{r['cost']:.4f} | {r['seconds']:.0f} |")
     (HERE / "results.md").write_text("\n".join(lines), encoding="utf-8")
+    return summary
+
+
+def main() -> None:
+    p = argparse.ArgumentParser()
+    p.add_argument("--only", help="comma-separated company names to run")
+    p.add_argument("--skip-done", action="store_true", help="skip companies already in results.json")
+    p.add_argument("--max-sections", type=int, default=None, help="research only the first N sections (cheaper)")
+    p.add_argument("--max-seconds", type=int, default=300)
+    p.add_argument("--max-cost", type=float, default=0.30)
+    args = p.parse_args()
+
+    all_items = json.loads((HERE / "companies.json").read_text(encoding="utf-8"))
+    items = all_items
+    if args.only:
+        wanted = {n.strip().lower() for n in args.only.split(",")}
+        items = [i for i in items if i["name"].lower() in wanted]
+
+    # Results are merged with earlier runs and saved after EVERY company, so Ctrl+C or a crash loses nothing
+    results_file = HERE / "results.json"
+    done: dict[str, dict] = {}
+    if results_file.exists():
+        done = {r["name"]: r for r in json.loads(results_file.read_text(encoding="utf-8")).get("rows", [])}
+    if args.skip_done:
+        items = [i for i in items if i["name"] not in done]
+
+    for n, item in enumerate(items, 1):
+        print(f"[{n}/{len(items)}] {item['name']} (expect: {item['expect']}) ...", flush=True)
+        row = evaluate_one(item, args)
+        print(f"    -> {row['status']}  correct={row['correct']}  claims={row['claims']}  "
+              f"${row['cost']:.4f}  {row['seconds']:.0f}s", flush=True)
+        done[item["name"]] = row
+        order = {i["name"]: k for k, i in enumerate(all_items)}
+        save(sorted(done.values(), key=lambda r: order.get(r["name"], 999)))
+
+    order = {i["name"]: k for k, i in enumerate(all_items)}
+    summary = save(sorted(done.values(), key=lambda r: order.get(r["name"], 999)))
     print("\n" + "\n".join(f"{k}: {v}" for k, v in summary.items()))
     print("\nSaved evaluation/results.json and evaluation/results.md")
 

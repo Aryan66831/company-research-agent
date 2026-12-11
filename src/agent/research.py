@@ -41,14 +41,17 @@ def _blocked(url: str) -> bool:
 
 
 def _ask(prompt: str, usage: dict):
-    """Ask Gemini for JSON. Waits and retries on rate limits. Returns None on failure."""
+    """Ask Gemini for JSON. Waits and retries on rate limits. Returns None on failure
+    and records the reason in usage['last_error']."""
     for attempt in range(3):
         try:
             out = ask_llm(prompt, system=SYSTEM, json_mode=True)
         except Exception as e:
             if "429" in str(e) or "RESOURCE_EXHAUSTED" in str(e):
+                usage["last_error"] = "rate limit (429) after retries"
                 time.sleep(15 * (attempt + 1))
                 continue
+            usage["last_error"] = f"{type(e).__name__}: {str(e)[:200]}"
             return None
         usage["llm_calls"] += 1
         usage["input_tokens"] += out["input_tokens"]
@@ -56,6 +59,7 @@ def _ask(prompt: str, usage: dict):
         try:
             return parse_json(out["text"])
         except Exception:
+            usage["last_error"] = "could not parse JSON: " + out["text"][:200]
             return None
     return None
 

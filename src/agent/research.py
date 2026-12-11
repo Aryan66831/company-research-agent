@@ -1,6 +1,7 @@
 """Step 5: the research loop. Search -> choose pages -> read -> enough? -> repeat."""
 import re
 import time
+from urllib.parse import urlparse
 from typing import Callable, Optional
 
 from pydantic import BaseModel, Field
@@ -27,7 +28,8 @@ class ResearchResult(BaseModel):
     section_urls: dict[str, list[str]] = Field(default_factory=dict)  # section -> URLs used
     sources: dict[str, Source] = Field(default_factory=dict)          # url -> page text
     failed: dict[str, str] = Field(default_factory=dict)              # url -> why it was rejected
-    usage: dict = Field(default_factory=dict)
+    flags: dict[str, list[str]] = Field(default_factory=dict)         # url -> injection sentences removed
+    usage: dict = Field(default_factory=dict)                         # usage of the LAST call
 
 
 def _core_name(name: str) -> str:
@@ -41,8 +43,7 @@ def _blocked(url: str) -> bool:
 
 
 def _ask(prompt: str, usage: dict):
-    """Ask Gemini for JSON. Waits and retries on rate limits. Returns None on failure
-    and records the reason in usage['last_error']."""
+    """Ask Gemini for JSON. Returns None on failure and records the reason in usage['last_error']."""
     for attempt in range(3):
         try:
             out = ask_llm(prompt, system=SYSTEM, json_mode=True)
@@ -110,10 +111,13 @@ Reply: {{"enough": true or false, "refined_queries": ["..."]}}"""
 
 
 def research_company(company: CompanyCandidate, plan: ResearchPlan,
-                     progress: Optional[Callable[[str], None]] = None) -> ResearchResult:
+                     progress: Optional[Callable[[str], None]] = None,
+                     existing: Optional[ResearchResult] = None) -> ResearchResult:
+    """Research every item in `plan`. Pass `existing` to keep adding to an earlier result
+    (pages already downloaded are reused, failed URLs are not retried)."""
     progress = progress or (lambda msg: None)
     usage = {"llm_calls": 0, "input_tokens": 0, "output_tokens": 0, "searches": 0, "pages_fetched": 0}
-    result = ResearchResult(company_name=company.name)
+    result = existing if existing is not None else ResearchResult(company_name=company.name)
     core = _core_name(company.name)
 
     for item in plan.items:
@@ -132,6 +136,11 @@ def research_company(company: CompanyCandidate, plan: ResearchPlan,
                         seen.add(u)
                         results.append(r)
             if not results:
+                if round_no == 0:  # nothing found: try broader queries once before giving up
+                    progress(f"no results for {section}, trying broader queries")
+                    time.sleep(2)
+                    queries = [f"{company.name} {section.replace('_', ' ')}", f"{company.name} {item.question}"]
+                    continue
                 break
 
             titles = {r["url"]: r["title"] for r in results}
@@ -145,9 +154,14 @@ def research_company(company: CompanyCandidate, plan: ResearchPlan,
                     if not page["ok"]:
                         result.failed[url] = page["error"]
                         continue
-                    if core not in page["text"].lower():
+                    host = urlparse(url).netloc.lower().replace("-", "").replace(".", "")
+                    on_own_site = core.replace(" ", "") in host  # the company's own website needs no name check
+                    if core not in page["text"].lower() and not on_own_site:
                         result.failed[url] = "company name not found on page (maybe a different company)"
                         continue
+                    if page.get("flags"):
+                        result.flags[url] = page["flags"]
+                        progress(f"removed {len(page['flags'])} injected instruction(s) from {url}")
                     result.sources[url] = Source(url=url, title=titles.get(url), text=page["text"])
                 urls_used.append(url)
 

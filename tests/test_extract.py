@@ -39,3 +39,9 @@ def test_section_without_sources_is_marked_not_found():
     plan, research = _inputs(with_source=False)
     sections, _ = extract.extract_claims(COMPANY, plan, research)
     assert sections[0].found is False
+
+
+def test_quote_check_ignores_punctuation_and_table_pipes():
+    table = "| Headquarters | Bengaluru, Karnataka, India |\n| Founded | 1981 |"
+    assert extract.quote_in_text("Headquarters Bengaluru Karnataka India", table)
+    assert not extract.quote_in_text("Headquarters Mumbai Maharashtra India", table)

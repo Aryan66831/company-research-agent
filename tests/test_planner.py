@@ -10,7 +10,6 @@ def test_fallback_covers_every_section():
 
 
 def test_plan_fills_missing_sections(monkeypatch):
-    # Pretend the AI only answered for one section
     fake = {"text": '{"overview": ["what is Acme"]}', "input_tokens": 5, "output_tokens": 5}
     monkeypatch.setattr(planner, "ask_llm", lambda *a, **k: fake)
     plan, _ = planner.make_plan(COMPANY)

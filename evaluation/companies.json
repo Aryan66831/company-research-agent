@@ -1,0 +1,19 @@
+[
+  {"name": "Infosys", "expect": "found", "kind": "large listed company"},
+  {"name": "Tata Consultancy Services", "expect": "found", "kind": "large listed company"},
+  {"name": "Reliance Industries", "expect": "found", "kind": "large listed company"},
+  {"name": "Tesla", "website": "https://www.tesla.com", "expect": "found", "kind": "large listed company"},
+  {"name": "Zerodha", "expect": "found", "kind": "Indian startup"},
+  {"name": "Razorpay", "expect": "found", "kind": "Indian startup"},
+  {"name": "Freshworks", "expect": "found", "kind": "Indian-origin listed company"},
+  {"name": "Nykaa", "expect": "found", "kind": "Indian listed startup"},
+  {"name": "Jaipur Rugs", "expect": "obscure", "kind": "small or little-known company"},
+  {"name": "Kerala Ayurveda Limited", "expect": "obscure", "kind": "small or little-known company"},
+  {"name": "Apollo", "expect": "ambiguous", "kind": "shared name"},
+  {"name": "Mercury", "expect": "ambiguous", "kind": "shared name"},
+  {"name": "Delta", "expect": "ambiguous", "kind": "shared name"},
+  {"name": "Phoenix", "expect": "ambiguous", "kind": "shared name"},
+  {"name": "Zorblax Quantum Frogs Pvt Ltd", "expect": "not_found", "kind": "company that does not exist"},
+  {"name": "Blorptek Nanosystems Limited", "expect": "not_found", "kind": "company that does not exist"},
+  {"name": "Sunrise Tooling Private Limited", "expect": "obscure", "kind": "company with very little public information"}
+]

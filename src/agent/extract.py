@@ -18,6 +18,7 @@ def _norm(text: str) -> str:
     for fancy, plain in {"\u2019": "'", "\u2018": "'", "\u201c": '"', "\u201d": '"',
                          "\u2013": "-", "\u2014": "-", "\u00a0": " "}.items():
         text = text.replace(fancy, plain)
+    text = re.sub(r"[^\w\s]", " ", text)  # ignore punctuation, table pipes, markdown
     return re.sub(r"\s+", " ", text).strip()
 
 
@@ -56,7 +57,8 @@ def extract_claims(company: CompanyCandidate, plan: ResearchPlan, research: Rese
                    progress: Optional[Callable[[str], None]] = None):
     """Return (list of BriefSection, usage)."""
     progress = progress or (lambda msg: None)
-    usage = {"llm_calls": 0, "input_tokens": 0, "output_tokens": 0, "claims_kept": 0, "claims_dropped": 0}
+    usage = {"llm_calls": 0, "input_tokens": 0, "output_tokens": 0, "claims_kept": 0, "claims_dropped": 0,
+             "dropped_examples": []}
     sections = []
 
     for item in plan.items:
@@ -87,6 +89,7 @@ def extract_claims(company: CompanyCandidate, plan: ResearchPlan, research: Rese
             url = urls[src - 1]
             if not quote_in_text(quote, research.sources[url].text):
                 usage["claims_dropped"] += 1  # quote not on the page: reject
+                usage["dropped_examples"].append(quote[:90])
                 continue
             claims.append(Claim(
                 id=f"{section.value}-{len(claims) + 1}",

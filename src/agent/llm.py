@@ -12,6 +12,7 @@ load_dotenv()
 
 _client = None
 _model = None
+RETRY_WAITS = [3, 8, 20, 40]  # seconds to wait before retry 1, 2, 3, 4
 
 
 def _get_client():
@@ -44,11 +45,8 @@ def get_model() -> str:
     return _model
 
 
-RETRY_WAITS = [3, 8, 20, 40]  # seconds to wait before retry 1, 2, 3, 4
-
-
 def _is_temporary(e: Exception) -> bool:
-    """True for errors that usually go away if we wait: overloaded (503), busy (429), server (500/504)."""
+    """True for errors that usually go away if we wait: busy (429), overloaded (503), server (500/504)."""
     code = getattr(e, "code", None)
     text = str(e)
     return code in (429, 500, 502, 503, 504) or "UNAVAILABLE" in text or "RESOURCE_EXHAUSTED" in text

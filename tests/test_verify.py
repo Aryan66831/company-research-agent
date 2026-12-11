@@ -63,6 +63,7 @@ def test_conflicting_values_are_both_kept(monkeypatch):
     assert len(sections[0].claims) == 2
     assert len(sections[0].conflicts[0].values) == 2
 
+
 def test_ids_with_brackets_still_match(monkeypatch):
     fake = {"results": [{"id": "[c1]", "verdict": "supported", "corrected": None, "reason": "ok"}]}
     sec, _ = run(monkeypatch, fake, claim("c1", "Infosys was founded by seven engineers."))
@@ -72,4 +73,29 @@ def test_ids_with_brackets_still_match(monkeypatch):
 def test_results_matched_by_position_when_ids_are_wrong(monkeypatch):
     fake = {"results": [{"id": "1", "verdict": "unsupported", "corrected": None, "reason": "no"}]}
     sec, report = run(monkeypatch, fake, claim("c1", "Infosys has 5 million staff."))
-    assert sec.claims == [] and report["removed"] == 1    
+    assert sec.claims == [] and report["removed"] == 1
+
+
+def test_verdict_with_capital_letters_is_understood(monkeypatch):
+    fake = {"results": [{"id": "c1", "verdict": "Supported.", "reason": "ok"}]}
+    sec, _ = run(monkeypatch, fake, claim("c1", "Infosys was founded by seven engineers."))
+    assert sec.claims[0].status == ClaimStatus.SUPPORTED
+
+
+def test_missing_answers_are_rechecked(monkeypatch):
+    answers = [
+        {"results": [{"id": "c1", "verdict": "supported", "reason": "ok"}]},
+        {"results": [{"id": "c2", "verdict": "unsupported", "reason": "not stated"}]},
+    ]
+    monkeypatch.setattr(verify, "_ask", lambda prompt, usage: answers.pop(0))
+    both = section(claim("c1", "Infosys was founded by seven engineers."),
+                   claim("c2", "Infosys has 5 million staff."))
+    sections, report, _ = verify.verify_sections([both], RESEARCH)
+    assert len(sections[0].claims) == 1
+    assert report["removed"] == 1
+
+
+def test_passage_is_found_even_when_quote_punctuation_differs():
+    page = "x " * 3000 + "| Headquarters | Bengaluru, Karnataka, India | " + "y " * 3000
+    passage = verify.passage_for("Headquarters Bengaluru Karnataka India", page)
+    assert "Bengaluru" in passage and len(passage) < 3000
